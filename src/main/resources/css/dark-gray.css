@@ -11,8 +11,8 @@
     -titlebar: #0a0a0a;
     -border: rgba(255, 255, 255, 0.08);
     -border-strong: rgba(255, 255, 255, 0.16);
-    -text: #e8e8e8;
-    -text-muted: #8e8e8e;
+    -text: #fafafa;
+    -text-muted: #cfcfcf;
     -accent: #c8c8c8;
     -accent-hover: #e2e2e2;
     -danger: #b94a4a;
@@ -26,7 +26,7 @@
     -fx-accent: #c8c8c8;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
-    -fx-text-base-color: #e8e8e8;
+    -fx-text-base-color: #fafafa;
     -fx-font-family: "Segoe UI", "Microsoft JhengHei UI", "Microsoft YaHei UI", sans-serif;
     -fx-font-size: 14px;
 }
@@ -213,7 +213,7 @@
     -fx-border-width: 1 0 0 0;
 }
 .row-label {
-    -fx-text-fill: -text-muted;
+    -fx-text-fill: -text;
     -fx-font-size: 13px;
 }
 .hint {
@@ -397,17 +397,25 @@
 .radio-button .radio {
     -fx-background-color: -bg-elev-2;
     -fx-background-insets: 0;
-    -fx-background-radius: 1em;
+    -fx-background-radius: 100;
     -fx-border-color: -border-strong;
-    -fx-border-radius: 1em;
+    -fx-border-radius: 100;
+    -fx-border-width: 1;
+    /* 固定為整數像素 (外圈 18px = 邊框 1 + 內距 4 + 圓點 8 + 內距 4 + 邊框 1)，
+       避免 em 單位產生小數像素，導致圓點偏離中心 */
+    -fx-padding: 4px;
+    -fx-alignment: center;
 }
 .radio-button:selected .radio {
     -fx-border-color: -accent;
 }
-.radio-button .dot {
+.radio-button .radio > .dot {
     -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 100;
+    -fx-padding: 4px;
 }
-.radio-button:selected .dot {
+.radio-button:selected .radio > .dot {
     -fx-background-color: -accent;
 }
 
@@ -441,14 +449,14 @@
 }
 .combo-box .list-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #e8e8e8;
+    -fx-text-fill: #fafafa;
     -fx-font-size: 13px;
 }
 .combo-box .arrow-button {
     -fx-background-color: transparent;
 }
 .combo-box .arrow {
-    -fx-background-color: #8e8e8e;
+    -fx-background-color: #cfcfcf;
 }
 .combo-box-popup .list-view {
     -fx-background-color: #252525;
@@ -457,7 +465,7 @@
 }
 .combo-box-popup .list-cell {
     -fx-background-color: #252525;
-    -fx-text-fill: #e8e8e8;
+    -fx-text-fill: #fafafa;
     -fx-padding: 6 10 6 10;
 }
 .combo-box-popup .list-cell:filled:hover,
@@ -525,7 +533,7 @@
     -fx-text-fill: -text;
 }
 .dialog-message {
-    -fx-text-fill: -text-muted;
+    -fx-text-fill: -text;
     -fx-line-spacing: 3;
     -fx-padding: 0 0 6 0;
 }
@@ -540,7 +548,7 @@
     -fx-padding: 0 0 12 0;
 }
 .form-label {
-    -fx-text-fill: -text-muted;
+    -fx-text-fill: -text;
     -fx-font-size: 13px;
     -fx-min-width: 88;
 }
@@ -584,6 +592,6 @@
 /* ===== 提示文字 ===== */
 .tooltip {
     -fx-background-color: #2e2e2e;
-    -fx-text-fill: #e8e8e8;
+    -fx-text-fill: #fafafa;
     -fx-font-size: 12px;
 }
