@@ -23,6 +23,7 @@ public class ScriptControlController {
 
     @FXML private HBox statusPill;
     @FXML private Label statusLabel;
+    @FXML private Label runningHint;
     @FXML private ToggleSwitch runSwitch;
     @FXML private KeyRecorder hotkeyRecorder;
     @FXML private RadioButton listenRadio;
@@ -47,6 +48,8 @@ public class ScriptControlController {
         statusPill.pseudoClassStateChanged(ON, running);
         statusLabel.setText(I18n.t(running ? "status.running" : "status.stopped"));
         runSwitch.setSelected(running);
+        // 執行中大部分設定會被鎖定，明確告訴使用者原因
+        UiUtil.show(runningHint, running);
 
         hotkeyRecorder.setValue(s.toggleHotkey);
         hotkeyRecorder.setDisable(running);

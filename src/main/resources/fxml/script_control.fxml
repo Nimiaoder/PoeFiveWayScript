@@ -36,6 +36,9 @@
                              focusTraversable="false" onAction="#onIntercept"/>
             </HBox>
         </HBox>
+        <Label styleClass="hint" text="%hint.hotkeyMode" wrapText="true"/>
+        <Label fx:id="runningHint" styleClass="hint, hint-warn" text="%hint.runningLocked" wrapText="true"
+               visible="false" managed="false"/>
     </Section>
 
     <!-- 模式 -->
@@ -45,5 +48,6 @@
             <CheckBox fx:id="refreshCheck" text="%mode.refresh" focusTraversable="false" onAction="#onRefreshMode"/>
             <CheckBox fx:id="buffCheck" text="%mode.buff" focusTraversable="false" onAction="#onBuffMode"/>
         </HBox>
+        <Label styleClass="hint" text="%hint.mode" wrapText="true"/>
     </Section>
 </VBox>

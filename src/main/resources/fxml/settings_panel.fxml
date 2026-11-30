@@ -5,7 +5,7 @@
 <?import liu.poe.fiveway.ui.component.*?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="liu.poe.fiveway.ui.SettingsPanelController" spacing="12">
-    <!-- 顯示 -->
+    <!-- 視窗：透明度 / 置頂 / 語言 / 隱藏視窗快捷鍵 -->
     <Section title="%section.display">
         <HBox styleClass="row">
             <Label styleClass="row-label" text="%row.opacity" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
@@ -22,11 +22,7 @@
             <Label styleClass="row-label" text="%row.language" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             <ComboBox fx:id="languageCombo" focusTraversable="false" prefWidth="140"/>
         </HBox>
-    </Section>
-
-    <!-- 隱藏畫面 -->
-    <Section title="%section.hide">
-        <HBox styleClass="row">
+        <HBox styleClass="row, row-sep">
             <Label styleClass="row-label" text="%row.hideEnable" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             <ToggleSwitch fx:id="hideSwitch" onAction="#onHideSwitch"/>
         </HBox>
@@ -36,24 +32,26 @@
         </HBox>
     </Section>
 
-    <!-- 執行參數 -->
+    <!-- 腳本參數 -->
     <Section title="%section.params">
         <HBox styleClass="row">
             <Label styleClass="row-label" text="%row.resumeDelay" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <TextField fx:id="resumeDelayField" styleClass="num" prefWidth="80" alignment="CENTER_RIGHT"/>
+            <TextField fx:id="resumeDelayField" styleClass="num" prefWidth="64" alignment="CENTER_RIGHT"/>
+            <Label styleClass="unit" text="ms"/>
         </HBox>
+        <Label styleClass="hint" text="%hint.resumeDelay" wrapText="true"/>
     </Section>
 
     <!-- 其它 -->
     <Section title="%section.other">
         <HBox styleClass="row">
+            <Label styleClass="row-label" text="%row.checkUpdate" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="checkBtn" styleClass="btn, small" focusTraversable="false" onAction="#onCheckUpdate"/>
+        </HBox>
+        <HBox styleClass="row, row-sep">
             <Label styleClass="row-label" text="%row.reset" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             <Button fx:id="resetBtn" text="%btn.reset" styleClass="btn, danger, small"
                     focusTraversable="false" onAction="#onReset"/>
-        </HBox>
-        <HBox styleClass="row, row-sep">
-            <Label styleClass="row-label" text="%row.checkUpdate" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Button fx:id="checkBtn" styleClass="btn, small" focusTraversable="false" onAction="#onCheckUpdate"/>
         </HBox>
     </Section>
 </VBox>

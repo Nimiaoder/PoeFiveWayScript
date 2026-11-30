@@ -1,7 +1,7 @@
 package liu.poe.fiveway.ui;
 
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
@@ -19,10 +19,11 @@ import liu.poe.fiveway.ui.component.ToggleSwitch;
 import java.util.function.BiConsumer;
 
 /**
- * 區塊二：按鍵設定 (Attack + Refresh)
+ * 區塊二：按鍵設定 (Attack + Refresh + 進階選項)
  * - 未勾選「自動攻擊」時隱藏 Attack 區
- * - 未勾選「自動刷新」時隱藏 Refresh 相關區塊
- * - 同時勾選「自動攻擊 + 自動刷新」時，才會出現「時空裂隙」與「雙人刷新模式」
+ * - 未勾選「自動刷新」時隱藏 Refresh 與進階選項
+ * - 進階選項內：同時勾選「自動攻擊 + 自動刷新」才會出現「時空裂隙」與「雙人刷新」；
+ *   「自動移動鼠標」在刷新開啟且未啟用雙人刷新時出現
  */
 public class KeyConfigController {
 
@@ -39,14 +40,16 @@ public class KeyConfigController {
     @FXML private TextField exitWait;
     @FXML private RadioButton dirEnter;
     @FXML private RadioButton dirExit;
-    @FXML private Button dirClear;
 
-    @FXML private Section riftSection;
+    @FXML private Section advancedSection;
+    @FXML private Label advancedHint;
+
+    @FXML private VBox riftBlock;
     @FXML private ToggleSwitch riftSwitch;
     @FXML private HBox riftKeyRow;
     @FXML private KeyRecorder riftKey;
 
-    @FXML private Section dualSection;
+    @FXML private VBox dualBlock;
     @FXML private ToggleSwitch dualSwitch;
     @FXML private VBox dualDetail;
     @FXML private PositionPicker attackerPos;
@@ -54,7 +57,7 @@ public class KeyConfigController {
     @FXML private ToggleSwitch rightClickSwitch;
     @FXML private TextField focusDelay;
 
-    @FXML private Section mouseSection;
+    @FXML private VBox mouseBlock;
     @FXML private ToggleSwitch mouseSwitch;
     @FXML private VBox mouseDetail;
     @FXML private PositionPicker mousePos;
@@ -105,9 +108,12 @@ public class KeyConfigController {
         boolean showMouse = s.refreshMode && !dualOn;
         UiUtil.show(attackSection, showAttack);
         UiUtil.show(refreshSection, showRefresh);
-        UiUtil.show(riftSection, dualAvailable);
-        UiUtil.show(dualSection, dualAvailable);
-        UiUtil.show(mouseSection, showMouse);
+        UiUtil.show(advancedSection, showRefresh);
+        UiUtil.show(riftBlock, dualAvailable);
+        UiUtil.show(dualBlock, dualAvailable);
+        UiUtil.show(mouseBlock, showMouse);
+        // 只開「自動刷新」時，提醒使用者其餘進階選項需要同時勾選「自動攻擊」
+        UiUtil.show(advancedHint, showRefresh && !dualAvailable);
         UiUtil.show(root, showAttack || showRefresh);   // 全部隱藏時不佔版面 (避免多出一段間距)
 
         // Attack
@@ -128,7 +134,6 @@ public class KeyConfigController {
         if (s.refreshDirection == null) dirGroup.selectToggle(null);
         dirEnter.setDisable(disabled);
         dirExit.setDisable(disabled);
-        dirClear.setDisable(disabled);
 
         // 時空裂隙
         riftSwitch.setSelected(s.riftEnabled);
@@ -167,11 +172,6 @@ public class KeyConfigController {
     @FXML
     private void onDirExit() {
         ctx.update(s -> s.refreshDirection = Settings.DIR_EXIT_FIRST);
-    }
-
-    @FXML
-    private void onDirClear() {
-        ctx.update(s -> s.refreshDirection = null);
     }
 
     @FXML

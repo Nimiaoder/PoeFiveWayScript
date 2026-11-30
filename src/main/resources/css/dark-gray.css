@@ -221,6 +221,40 @@
     -fx-text-fill: -text-muted;
     -fx-padding: 6 0 0 0;
 }
+/* 執行中鎖定設定的提示 */
+.hint-warn {
+    -fx-text-fill: -text;
+    -fx-font-weight: bold;
+}
+/* 數值輸入框後面的單位 (ms) */
+.unit {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-muted;
+}
+/* 標籤在上、內容在下的堆疊列 (用於座標選擇器，避免窄視窗溢出) */
+.row-stack {
+    -fx-padding: 8 0 8 0;
+    -fx-spacing: 6;
+    -fx-alignment: center-left;
+}
+/* 進階選項裡的單一功能群組 */
+.opt-block {
+    -fx-background-color: -bg-elev-2;
+    -fx-background-radius: 8;
+    -fx-border-color: -border;
+    -fx-border-radius: 8;
+    -fx-padding: 10 12 12 12;
+}
+.opt-head {
+    -fx-alignment: center-left;
+    -fx-spacing: 12;
+    -fx-padding: 2 0 2 0;
+}
+.opt-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
 
 /* ===== 開關 ===== */
 .toggle-switch {
