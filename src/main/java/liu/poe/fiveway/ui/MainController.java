@@ -7,6 +7,9 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import liu.poe.fiveway.app.AppContext;
 
+import java.util.function.Consumer;
+import java.util.function.Function;
+
 /** 主畫面：標題列 + 分頁 (主頁 / 設定) + 對話框覆蓋層 */
 public class MainController implements UiHost {
 
@@ -84,6 +87,11 @@ public class MainController implements UiHost {
     @Override
     public void confirm(String title, String message, Runnable onOk) {
         dialogController.show(title, message, null, liu.poe.fiveway.i18n.I18n.t("common.cancel"), onOk);
+    }
+
+    @Override
+    public void prompt(String title, String message, String initial, Function<String, String> validator, Consumer<String> onOk) {
+        dialogController.prompt(title, message, initial, validator, onOk);
     }
 
     @Override

@@ -56,6 +56,11 @@ public final class AppPaths {
         return configDir().resolve("settings.json");
     }
 
+    /** 設定檔 (profile) 清單：data/config/profiles.json */
+    public static Path profilesFile() {
+        return configDir().resolve("profiles.json");
+    }
+
     public static Path tempDir() {
         return Paths.get(System.getProperty("java.io.tmpdir"), AppConfig.appName() + "-update");
     }

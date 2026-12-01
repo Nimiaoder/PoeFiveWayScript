@@ -1,8 +1,11 @@
 package liu.poe.fiveway.model;
 
 import com.google.gson.Gson;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 全部設定。欄位名稱與原 Electron 版 settings.json 相同，可直接沿用舊設定檔。
@@ -15,6 +18,8 @@ public class Settings {
     public static final String DIR_EXIT_FIRST = "exit-first";
 
     private static final Gson COPIER = new Gson();
+    /** 不屬於「設定檔」的欄位：切換設定檔時保持不變 (視窗位置/大小、介面語言、透明度、置頂) */
+    private static final Set<String> PROFILE_EXCLUDED = Set.of("windowBounds", "language", "opacity", "alwaysOnTop");
 
     public WindowBounds windowBounds = new WindowBounds();
     public double opacity = 1;
@@ -31,7 +36,7 @@ public class Settings {
     public int enterWaitMs = 2000;
     public int exitWaitMs = 1000;
     public int attackResumeDelay = 30;          // ms
-    // 時空裂隙按鍵：手動按下時重算「進圈/出圈之間的等待」計時
+    // 時空裂隙按鍵：手動按下時重算「幻步/反向幻步之間的等待」計時
     public boolean riftEnabled = false;
     public KeyCombo riftKey;
     // 雙人刷新模式
@@ -53,6 +58,35 @@ public class Settings {
     /** 深拷貝：啟動腳本時交給引擎的快照，避免執行中被 UI 修改 */
     public Settings copy() {
         return COPIER.fromJson(COPIER.toJson(this), Settings.class);
+    }
+
+    /** 存入設定檔用的副本 (不含視窗位置/大小與語言) */
+    public Settings copyForProfile() {
+        Settings c = copy();
+        c.windowBounds = null;
+        c.language = null;
+        return c;
+    }
+
+    /**
+     * 套用設定檔內容到目前設定 (就地修改，其它地方持有的參考仍然有效)。
+     * 視窗位置/大小、語言、透明度、置頂不會被覆蓋。
+     * 以反射逐欄複製，之後新增欄位時不需要改這裡。
+     */
+    public void applyProfile(Settings profile) {
+        Settings src = profile.copy();
+        src.normalize();
+        for (Field f : Settings.class.getFields()) {
+            int m = f.getModifiers();
+            if (Modifier.isStatic(m) || Modifier.isFinal(m)) continue;
+            if (PROFILE_EXCLUDED.contains(f.getName())) continue;
+            try {
+                f.set(this, f.get(src));
+            } catch (IllegalAccessException ignored) {
+                // public 欄位不會發生
+            }
+        }
+        normalize();
     }
 
     /** 修補 JSON 缺漏造成的 null */

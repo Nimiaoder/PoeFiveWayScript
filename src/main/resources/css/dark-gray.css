@@ -571,6 +571,11 @@
     -fx-line-spacing: 3;
     -fx-padding: 0 0 6 0;
 }
+/* 輸入對話框的驗證錯誤 */
+.dialog-error {
+    -fx-text-fill: -danger-hover;
+    -fx-font-size: 12px;
+}
 .dialog-actions {
     -fx-alignment: center-right;
     -fx-spacing: 8;

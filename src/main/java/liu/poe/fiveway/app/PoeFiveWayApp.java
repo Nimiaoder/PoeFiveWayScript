@@ -71,6 +71,7 @@ public class PoeFiveWayApp extends Application implements AppHost {
         ctx.setWindow(window);
         ctx.setHost(this);
 
+        ctx.initProfiles();
         Parent root = loadRoot(0);
         scene = new Scene(root);
         scene.setFill(Color.web("#121212"));

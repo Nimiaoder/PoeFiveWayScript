@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import liu.poe.fiveway.config.AppConfig;
 import liu.poe.fiveway.engine.ScriptEngine;
 import liu.poe.fiveway.engine.StartResult;
 import liu.poe.fiveway.hotkey.HotkeyService;
@@ -14,6 +15,7 @@ import liu.poe.fiveway.input.MouseSender;
 import liu.poe.fiveway.model.Buff;
 import liu.poe.fiveway.model.KeyCombo;
 import liu.poe.fiveway.model.Settings;
+import liu.poe.fiveway.store.ProfileStore;
 import liu.poe.fiveway.store.SettingsDiff;
 import liu.poe.fiveway.store.SettingsStore;
 import liu.poe.fiveway.ui.UiHost;
@@ -46,6 +48,7 @@ public final class AppContext {
     }
 
     private final SettingsStore store = new SettingsStore();
+    private final ProfileStore profiles = new ProfileStore();
     private final HotkeyService hotkeys = new HotkeyService();
     private final KeySender keySender = new KeySender();
     private final MouseSender mouseSender = new MouseSender();
@@ -78,6 +81,10 @@ public final class AppContext {
 
     public SettingsStore store() {
         return store;
+    }
+
+    public ProfileStore profiles() {
+        return profiles;
     }
 
     public HotkeyService hotkeys() {
@@ -150,8 +157,17 @@ public final class AppContext {
         mutator.accept(settings());
         logChanges(before, settings());
         store.save(false);
+        syncProfile();
         rebindHotkeys();
         fireChanged();
+    }
+
+    /** 熱更新：使用中的設定檔跟著目前設定一起更新 */
+    private void syncProfile() {
+        String active = profiles.active();
+        if (active == null) return;
+        profiles.syncActive(settings());
+        log.debug("[profile] 熱更新設定檔：{}", active);
     }
 
     /** 記錄使用者這次改了哪些設定 (舊值 → 新值)；透明度滑桿拖曳頻繁，只記 DEBUG */
@@ -172,10 +188,90 @@ public final class AppContext {
     public void resetSettings() {
         log.info("[setting] 使用者重設所有設定 (保留視窗大小/位置與語言)");
         Settings s = store.reset();
+        syncProfile();
         if (window != null) {
             window.setOpacity(s.opacity);
             window.setAlwaysOnTop(s.alwaysOnTop);
         }
+        rebindHotkeys();
+        fireChanged();
+    }
+
+    // ── 設定檔 (profile) ───────────────────────────────────────────────
+    /**
+     * 程式啟動時呼叫一次 (需在 I18n 初始化之後)：
+     * 沒有任何設定檔 → 以目前設定建立「設定1」；有設定檔 → 套用使用中的設定檔。
+     */
+    public void initProfiles() {
+        Settings live = settings();
+        if (profiles.load()) {
+            String name = profiles.active();
+            Settings before = live.copy();
+            live.applyProfile(profiles.settingsOf(name));
+            if (!SettingsDiff.diff(before, live).isEmpty()) store.save(false);
+            log.info("[profile] 套用設定檔：{} (共 {} 個設定檔)", name, profiles.count());
+        } else {
+            String name = profiles.nextDefaultName(n -> I18n.t("profile.defaultName", n));
+            profiles.add(name, live.copyForProfile());
+            profiles.setActive(name);
+            log.info("[profile] 目前無設定檔，建立預設設定檔：{}", name);
+        }
+    }
+
+    /** 新增設定檔 (名稱自動取「設定N」，內容為預設值) 並切換過去 */
+    public void addProfile() {
+        if (running.get()) return;
+        if (profiles.count() >= AppConfig.MAX_PROFILES) {
+            log.warn("[profile] 設定檔已達上限 {}，無法新增", AppConfig.MAX_PROFILES);
+            ui.showError(I18n.t("profile.err.max", AppConfig.MAX_PROFILES));
+            return;
+        }
+        syncProfile();
+        String name = profiles.nextDefaultName(n -> I18n.t("profile.defaultName", n));
+        profiles.add(name, new Settings().copyForProfile());
+        log.info("[profile] 新增設定檔：{} (共 {}/{})", name, profiles.count(), AppConfig.MAX_PROFILES);
+        activate(name);
+    }
+
+    /** 切換 (套用) 設定檔 */
+    public void applyProfile(String name) {
+        if (running.get() || name == null || name.equals(profiles.active()) || !profiles.exists(name)) return;
+        syncProfile();
+        activate(name);
+    }
+
+    /** 刪除設定檔；至少保留一個。刪除使用中的設定檔時，改套用相鄰的設定檔 */
+    public void deleteProfile(String name) {
+        if (running.get() || !profiles.exists(name) || profiles.count() <= 1) return;
+        List<String> before = profiles.names();
+        int idx = before.indexOf(name);
+        boolean wasActive = name.equals(profiles.active());
+        profiles.remove(name);
+        log.info("[profile] 刪除設定檔：{} (剩餘 {} 個)", name, profiles.count());
+        if (wasActive) {
+            List<String> left = profiles.names();
+            activate(left.get(Math.min(idx, left.size() - 1)));
+        } else {
+            fireChanged();
+        }
+    }
+
+    /** 重新命名設定檔 */
+    public void renameProfile(String oldName, String newName) {
+        if (running.get() || oldName == null || newName == null || oldName.equals(newName)) return;
+        if (profiles.validateName(newName, oldName) != null) return;
+        profiles.rename(oldName, newName);
+        log.info("[profile] 重新命名設定檔：{} → {}", oldName, newName);
+        fireChanged();
+    }
+
+    /** 把指定設定檔的內容套用到目前設定，並設為使用中 */
+    private void activate(String name) {
+        String old = profiles.active();
+        settings().applyProfile(profiles.settingsOf(name));
+        profiles.setActive(name);
+        log.info("[profile] 套用設定檔：{} (原：{})", name, old);
+        store.save(false);
         rebindHotkeys();
         fireChanged();
     }
@@ -313,5 +409,6 @@ public final class AppContext {
         }
         hotkeys.shutdown();
         store.flushNow();
+        profiles.flushNow();
     }
 }

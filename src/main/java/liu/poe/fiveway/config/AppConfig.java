@@ -21,6 +21,9 @@ public final class AppConfig {
     public static final int DEFAULT_HEIGHT = 780;
     /** 設定檔備份保留份數 */
     public static final int MAX_BACKUPS = 10;
+    /** 設定檔 (profile) 數量上限 / 名稱長度上限 */
+    public static final int MAX_PROFILES = 30;
+    public static final int PROFILE_NAME_MAX = 20;
     /** 找不到設定時的更新來源預設值 */
     public static final String SAMPLE_REPO = "Sample/PoeFiveWayScript";
 

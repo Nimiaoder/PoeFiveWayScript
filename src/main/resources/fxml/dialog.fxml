@@ -9,6 +9,8 @@
           onMouseClicked="#consume">
         <Label fx:id="titleLabel" styleClass="dialog-title"/>
         <Label fx:id="messageLabel" styleClass="dialog-message" wrapText="true"/>
+        <TextField fx:id="inputField" visible="false" managed="false" onAction="#onConfirm"/>
+        <Label fx:id="errorLabel" styleClass="dialog-error" wrapText="true" visible="false" managed="false"/>
         <ProgressBar fx:id="progressBar" maxWidth="Infinity" visible="false" managed="false"/>
         <HBox fx:id="actions" styleClass="dialog-actions">
             <Button fx:id="cancelBtn" styleClass="btn, ghost" focusTraversable="false" onAction="#onCancel"/>

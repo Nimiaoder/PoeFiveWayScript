@@ -17,7 +17,7 @@
         </HBox>
     </Section>
 
-    <!-- 自動刷新：順序 + 進圈 / 出圈 (按鍵與等待時間放同一行) -->
+    <!-- 自動刷新：順序 + 幻步 / 反向幻步 (按鍵與等待時間放同一行) -->
     <Section fx:id="refreshSection" title="%section.refresh">
         <HBox styleClass="row">
             <Label styleClass="row-label" text="%row.direction" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>

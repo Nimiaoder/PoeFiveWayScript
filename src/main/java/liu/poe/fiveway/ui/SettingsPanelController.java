@@ -10,18 +10,27 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import liu.poe.fiveway.app.AppContext;
+import liu.poe.fiveway.config.AppConfig;
 import liu.poe.fiveway.i18n.I18n;
 import liu.poe.fiveway.model.KeyCombo;
 import liu.poe.fiveway.model.Settings;
+import liu.poe.fiveway.store.ProfileStore;
 import liu.poe.fiveway.ui.component.KeyRecorder;
 import liu.poe.fiveway.ui.component.ToggleSwitch;
 
-/** 設定頁：透明度、置頂、語言、隱藏畫面快捷鍵、Attack Resume Delay、重設、檢查更新 */
+import java.util.List;
+
+/** 設定頁：設定檔管理、透明度、置頂、語言、隱藏畫面快捷鍵、Attack Resume Delay、重設、檢查更新 */
 public class SettingsPanelController {
 
     private static final double OP_MIN = 0.3;
     private static final double OP_MAX = 1.0;
 
+    @FXML private Label profileLabel;
+    @FXML private ComboBox<String> profileCombo;
+    @FXML private Button addProfileBtn;
+    @FXML private Button renameProfileBtn;
+    @FXML private Button deleteProfileBtn;
     @FXML private Slider opacitySlider;
     @FXML private Label opacityLabel;
     @FXML private ToggleSwitch alwaysOnTopSwitch;
@@ -39,6 +48,8 @@ public class SettingsPanelController {
 
     public void init() {
         ctx = AppContext.get();
+
+        profileCombo.setOnAction(e -> onProfileSelect());
 
         languageCombo.getItems().setAll(I18n.Language.values());
         languageCombo.setOnAction(e -> onLanguage());
@@ -66,6 +77,10 @@ public class SettingsPanelController {
         boolean running = ctx.isRunning();
         updating = true;
         try {
+            List<String> names = ctx.profiles().names();
+            if (!names.equals(profileCombo.getItems())) profileCombo.getItems().setAll(names);
+            profileCombo.setValue(ctx.profiles().active());
+            profileLabel.setText(I18n.t("row.profile", names.size(), AppConfig.MAX_PROFILES));
             opacitySlider.setMin(OP_MIN);
             opacitySlider.setMax(OP_MAX);
             opacitySlider.setValue(s.opacity);
@@ -81,6 +96,11 @@ public class SettingsPanelController {
         }
         updateSliderTrack();
         // 腳本啟動期間，除「透明度」「永遠置頂」「隱藏畫面」「語言」外，其餘控制停用
+        int profileCount = ctx.profiles().count();
+        profileCombo.setDisable(running);
+        addProfileBtn.setDisable(running || profileCount >= AppConfig.MAX_PROFILES);
+        renameProfileBtn.setDisable(running);
+        deleteProfileBtn.setDisable(running || profileCount <= 1);
         resumeDelayField.setDisable(running);
         resetBtn.setDisable(running);
         checkBtn.setDisable(checking);
@@ -105,6 +125,42 @@ public class SettingsPanelController {
             }
         }
         ctx.update(s -> s.hideHotkey = v);
+    }
+
+    // ── 設定檔 ─────────────────────────────────────────────────────────
+    private void onProfileSelect() {
+        if (updating) return;
+        String name = profileCombo.getValue();
+        if (name == null || name.equals(ctx.profiles().active())) return;
+        ctx.applyProfile(name);
+    }
+
+    @FXML
+    private void onAddProfile() {
+        ctx.addProfile();
+    }
+
+    @FXML
+    private void onRenameProfile() {
+        String old = ctx.profiles().active();
+        if (old == null) return;
+        ctx.ui().prompt(I18n.t("profile.rename.title"), I18n.t("profile.rename.message"), old,
+                name -> profileNameError(name, old), name -> ctx.renameProfile(old, name));
+    }
+
+    @FXML
+    private void onDeleteProfile() {
+        String name = ctx.profiles().active();
+        if (name == null) return;
+        ctx.ui().confirm(I18n.t("profile.delete.title"), I18n.t("profile.delete.message", name),
+                () -> ctx.deleteProfile(name));
+    }
+
+    /** 名稱驗證 → 錯誤訊息；通過回傳 null */
+    private String profileNameError(String name, String except) {
+        String key = ctx.profiles().validateName(name, except);
+        if (key == null) return null;
+        return ProfileStore.ERR_TOO_LONG.equals(key) ? I18n.t(key, AppConfig.PROFILE_NAME_MAX) : I18n.t(key);
     }
 
     @FXML

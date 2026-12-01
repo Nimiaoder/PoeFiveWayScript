@@ -98,8 +98,8 @@ public final class ScriptEngine {
         }
         if (c.refreshMode) {
             sb.append(", 方向=").append(c.refreshDirection)
-                    .append(", 進圈=").append(c.enterKey).append('/').append(c.enterWaitMs).append("ms")
-                    .append(", 出圈=").append(c.exitKey).append('/').append(c.exitWaitMs).append("ms")
+                    .append(", 幻步=").append(c.enterKey).append('/').append(c.enterWaitMs).append("ms")
+                    .append(", 反向幻步=").append(c.exitKey).append('/').append(c.exitWaitMs).append("ms")
                     .append(", 時空裂隙=").append(c.riftEnabled ? String.valueOf(c.riftKey) : "關閉")
                     .append(", 鼠標控制=").append(c.mouseControl ? String.valueOf(c.mousePos) : "關閉");
             if (c.dualRefreshMode && c.attackerMode) {
@@ -281,7 +281,7 @@ public final class ScriptEngine {
         }
 
         /**
-         * 時空裂隙按鍵：使用者手動按下時，把「進圈/出圈之間的等待」歸零重算。
+         * 時空裂隙按鍵：使用者手動按下時，把「幻步/反向幻步之間的等待」歸零重算。
          * 用途：獵首把玩家傳送走，手動歸位後原本的等待秒數會失準，按一下即可重新計時。
          */
         void resetPendingWaits() {
@@ -428,14 +428,14 @@ public final class ScriptEngine {
         void refreshLoop() {
             try {
                 List<Step> seq = Settings.DIR_ENTER_FIRST.equals(config.refreshDirection)
-                        ? List.of(step("進圈", config.enterKey, config.enterWaitMs), step("出圈", config.exitKey, config.exitWaitMs))
-                        : List.of(step("出圈", config.exitKey, config.exitWaitMs), step("進圈", config.enterKey, config.enterWaitMs));
+                        ? List.of(step("幻步", config.enterKey, config.enterWaitMs), step("反向幻步", config.exitKey, config.exitWaitMs))
+                        : List.of(step("反向幻步", config.exitKey, config.exitWaitMs), step("幻步", config.enterKey, config.enterWaitMs));
 
                 long rounds = 0;
                 while (running) {
                     for (Step st : seq) {
                         if (!running) return;
-                        // 進圈/出圈前：如啟用自動控制鼠標位置，先移動鼠標
+                        // 幻步/反向幻步前：如啟用自動控制鼠標位置，先移動鼠標
                         if (config.mouseControl && config.mousePos != null) {
                             log.debug("[mouse] 移動鼠標至 {}", config.mousePos);
                             mouse.moveAbsolute(config.mousePos);
@@ -457,10 +457,10 @@ public final class ScriptEngine {
         }
 
         // ── 雙人 Refresh 主 loop ───────────────────────────────────────
-        // 流程 (以「先進圈」為例)：
-        //   打手視窗(移鼠標→右鍵 focus)→進圈 → 光環師視窗→進圈 → 回打手視窗→恢復攻擊
+        // 流程 (以「先幻步」為例)：
+        //   打手視窗(移鼠標→右鍵 focus)→幻步 → 光環師視窗→幻步 → 回打手視窗→恢復攻擊
         //   → 等待 n 毫秒 (可被時空裂隙鍵重算)
-        //   打手視窗→出圈 → 光環師視窗→出圈 → 回打手視窗→恢復攻擊 → 等待 n 毫秒 → loop
+        //   打手視窗→反向幻步 → 光環師視窗→反向幻步 → 回打手視窗→恢復攻擊 → 等待 n 毫秒 → loop
         // 重點：只有鼠標停在打手視窗時才送出攻擊鍵，避免把攻擊打到光環師視窗
         void focusWindow(ScreenPoint point, String which) {
             if (!running) return;
@@ -478,7 +478,7 @@ public final class ScriptEngine {
         }
 
         /**
-         * 單次雙人切窗流程 (進圈或出圈)：不含等待時間，
+         * 單次雙人切窗流程 (幻步或反向幻步)：不含等待時間，
          * 等待放在 queue 外面，讓 Buff 有機會在「已回到打手視窗」的空檔施放
          */
         void dualPhase(List<String> k) {
@@ -506,8 +506,8 @@ public final class ScriptEngine {
 
         void dualRefreshLoop() {
             try {
-                Step enterStep = step("進圈", config.enterKey, config.enterWaitMs);
-                Step exitStep = step("出圈", config.exitKey, config.exitWaitMs);
+                Step enterStep = step("幻步", config.enterKey, config.enterWaitMs);
+                Step exitStep = step("反向幻步", config.exitKey, config.exitWaitMs);
                 List<Step> seq = Settings.DIR_EXIT_FIRST.equals(config.refreshDirection)
                         ? List.of(exitStep, enterStep)
                         : List.of(enterStep, exitStep);

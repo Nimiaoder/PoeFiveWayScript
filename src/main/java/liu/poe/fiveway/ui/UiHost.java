@@ -1,5 +1,8 @@
 package liu.poe.fiveway.ui;
 
+import java.util.function.Consumer;
+import java.util.function.Function;
+
 /** UI 層對外提供的對話框 / 編輯器功能 (由 MainController 實作) */
 public interface UiHost {
 
@@ -17,6 +20,12 @@ public interface UiHost {
 
     /** 確定 / 取消 的確認對話框 */
     void confirm(String title, String message, Runnable onOk);
+
+    /**
+     * 文字輸入對話框。按下確定時先以 validator 驗證 (回傳錯誤訊息則留在對話框內顯示，null 代表通過)，
+     * 通過後才關閉並呼叫 onOk (傳入已 trim 的文字)。
+     */
+    void prompt(String title, String message, String initial, Function<String, String> validator, Consumer<String> onOk);
 
     /** 顯示進度對話框 (無按鈕，用於下載更新) */
     void showProgress(String title, String message);
