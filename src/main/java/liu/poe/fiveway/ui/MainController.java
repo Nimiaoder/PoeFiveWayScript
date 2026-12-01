@@ -1,5 +1,6 @@
 package liu.poe.fiveway.ui;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Toggle;
@@ -61,6 +62,19 @@ public class MainController implements UiHost {
         boolean home = selectedTab() == 0;
         UiUtil.show(homeScroll, home);
         UiUtil.show(settingsScroll, !home);
+
+        // 分頁按鈕不可取得焦點，切換時原本的焦點節點被隱藏，JavaFX 會把焦點移到
+        // 另一頁的可聚焦控制項，ScrollPane 又會自動捲動讓焦點可見，造成跳到最底。
+        // 改把焦點交給 ScrollPane 本身，並在版面配置完成後捲回最頂端。
+        ScrollPane target = home ? homeScroll : settingsScroll;
+        target.requestFocus();
+        target.setVvalue(0);
+        // 程式剛啟動時 Scene 尚未顯示，上面的 requestFocus 無效，JavaFX 會自動把焦點
+        // 給第一個可聚焦的輸入框 (按下後等待 ? 毫秒)。延後到顯示後再取走焦點。
+        Platform.runLater(() -> {
+            target.requestFocus();
+            target.setVvalue(0);
+        });
     }
 
     // ── UiHost ─────────────────────────────────────────────────────────
