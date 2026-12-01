@@ -256,6 +256,16 @@ public final class AppContext {
         }
     }
 
+    /** 調整設定檔順序 (拖曳或上下移動)；不會改變使用中的設定檔 */
+    public void moveProfile(String name, int toIndex) {
+        if (running.get()) return;
+        int from = profiles.names().indexOf(name);
+        if (from < 0 || !profiles.move(name, toIndex)) return;
+        int to = profiles.names().indexOf(name);
+        log.info("[profile] 調整設定檔順序：{} (第 {} 位 → 第 {} 位)", name, from + 1, to + 1);
+        fireChanged();
+    }
+
     /** 重新命名設定檔 */
     public void renameProfile(String oldName, String newName) {
         if (running.get() || oldName == null || newName == null || oldName.equals(newName)) return;

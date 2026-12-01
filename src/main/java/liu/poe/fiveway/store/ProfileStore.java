@@ -160,6 +160,21 @@ public class ProfileStore {
         scheduleSave();
     }
 
+    /**
+     * 調整順序：把設定檔移到指定位置 (0 起算，超出範圍會被限制在頭/尾)。
+     *
+     * @return 順序是否有改變
+     */
+    public synchronized boolean move(String name, int toIndex) {
+        int from = indexOf(name);
+        if (from < 0) return false;
+        int to = Math.max(0, Math.min(toIndex, data.profiles.size() - 1));
+        if (from == to) return false;
+        data.profiles.add(to, data.profiles.remove(from));
+        scheduleSave();
+        return true;
+    }
+
     public synchronized void rename(String oldName, String newName) {
         int i = indexOf(oldName);
         if (i < 0) return;

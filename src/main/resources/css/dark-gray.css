@@ -508,6 +508,34 @@
     -fx-text-fill: #ffffff;
 }
 
+/* ===== 設定檔排序清單 ===== */
+.profile-order {
+    -fx-background-color: -bg-elev-2;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -border-strong;
+    -fx-border-radius: 6;
+    -fx-padding: 2;
+}
+.profile-order .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text;
+    -fx-font-size: 13px;
+    -fx-padding: 5 8 5 8;
+}
+.profile-order .list-cell:filled:hover {
+    -fx-background-color: -bg-hover;
+}
+.profile-order .list-cell:filled:selected {
+    -fx-background-color: #3a3a3a;
+    -fx-text-fill: #ffffff;
+}
+/* 拖曳時，滑鼠所在項目上緣顯示插入線 */
+.profile-order .list-cell:drop-target {
+    -fx-border-color: -accent transparent transparent transparent;
+    -fx-border-width: 2 0 0 0;
+}
+
 /* ===== Buff 列表 ===== */
 .buff-row {
     -fx-background-color: -bg-elev-2;

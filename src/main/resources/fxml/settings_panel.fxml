@@ -20,6 +20,22 @@
                     focusTraversable="false" onAction="#onDeleteProfile"/>
         </HBox>
         <Label styleClass="hint" text="%hint.profile" wrapText="true"/>
+        <!-- 排序：拖曳項目，或選取後按 ▲ ▼ -->
+        <HBox styleClass="row, row-sep">
+            <Label styleClass="row-label" text="%row.profileOrder" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="orderToggleBtn" styleClass="btn, small" focusTraversable="false" onAction="#onToggleOrder"/>
+        </HBox>
+        <VBox fx:id="orderBox" spacing="4" visible="false" managed="false">
+            <HBox spacing="8" alignment="TOP_LEFT">
+                <ListView fx:id="orderList" styleClass="profile-order" focusTraversable="false"
+                          prefHeight="156" minHeight="156" maxHeight="156" HBox.hgrow="ALWAYS"/>
+                <VBox spacing="8">
+                    <Button fx:id="moveUpBtn" text="▲" styleClass="btn, small" focusTraversable="false" onAction="#onMoveUp"/>
+                    <Button fx:id="moveDownBtn" text="▼" styleClass="btn, small" focusTraversable="false" onAction="#onMoveDown"/>
+                </VBox>
+            </HBox>
+            <Label styleClass="hint" text="%hint.profileOrder" wrapText="true"/>
+        </VBox>
     </Section>
 
     <!-- 視窗：透明度 / 置頂 / 語言 / 隱藏視窗快捷鍵 -->

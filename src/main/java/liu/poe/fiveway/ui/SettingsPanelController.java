@@ -6,9 +6,17 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
+import javafx.css.PseudoClass;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import liu.poe.fiveway.app.AppContext;
 import liu.poe.fiveway.config.AppConfig;
 import liu.poe.fiveway.i18n.I18n;
@@ -25,12 +33,18 @@ public class SettingsPanelController {
 
     private static final double OP_MIN = 0.3;
     private static final double OP_MAX = 1.0;
+    private static final PseudoClass DROP_TARGET = PseudoClass.getPseudoClass("drop-target");
 
     @FXML private Label profileLabel;
     @FXML private ComboBox<String> profileCombo;
     @FXML private Button addProfileBtn;
     @FXML private Button renameProfileBtn;
     @FXML private Button deleteProfileBtn;
+    @FXML private Button orderToggleBtn;
+    @FXML private VBox orderBox;
+    @FXML private ListView<String> orderList;
+    @FXML private Button moveUpBtn;
+    @FXML private Button moveDownBtn;
     @FXML private Slider opacitySlider;
     @FXML private Label opacityLabel;
     @FXML private ToggleSwitch alwaysOnTopSwitch;
@@ -45,11 +59,14 @@ public class SettingsPanelController {
     private AppContext ctx;
     private boolean updating = false;
     private boolean checking = false;
+    /** 排序清單中目前選取 (要移動) 的設定檔名稱 */
+    private String orderSelected;
 
     public void init() {
         ctx = AppContext.get();
 
         profileCombo.setOnAction(e -> onProfileSelect());
+        initOrderList();
 
         languageCombo.getItems().setAll(I18n.Language.values());
         languageCombo.setOnAction(e -> onLanguage());
@@ -81,6 +98,11 @@ public class SettingsPanelController {
             if (!names.equals(profileCombo.getItems())) profileCombo.getItems().setAll(names);
             profileCombo.setValue(ctx.profiles().active());
             profileLabel.setText(I18n.t("row.profile", names.size(), AppConfig.MAX_PROFILES));
+            if (!names.equals(orderList.getItems())) orderList.getItems().setAll(names);
+            if (orderSelected == null || !names.contains(orderSelected)) orderSelected = ctx.profiles().active();
+            orderList.getSelectionModel().select(orderSelected);
+            orderList.refresh();   // 更新「●」使用中標記
+            orderToggleBtn.setText(I18n.t(orderBox.isVisible() ? "btn.profile.sortClose" : "btn.profile.sortOpen"));
             opacitySlider.setMin(OP_MIN);
             opacitySlider.setMax(OP_MAX);
             opacitySlider.setValue(s.opacity);
@@ -101,6 +123,8 @@ public class SettingsPanelController {
         addProfileBtn.setDisable(running || profileCount >= AppConfig.MAX_PROFILES);
         renameProfileBtn.setDisable(running);
         deleteProfileBtn.setDisable(running || profileCount <= 1);
+        orderList.setDisable(running);
+        updateOrderButtons();
         resumeDelayField.setDisable(running);
         resetBtn.setDisable(running);
         checkBtn.setDisable(checking);
@@ -133,6 +157,87 @@ public class SettingsPanelController {
         String name = profileCombo.getValue();
         if (name == null || name.equals(ctx.profiles().active())) return;
         ctx.applyProfile(name);
+    }
+
+    /** 排序清單：點選 = 選取要移動的項目；拖曳 = 直接調整順序 (拖到哪一項就放到那一項的位置) */
+    private void initOrderList() {
+        orderList.getSelectionModel().selectedItemProperty().addListener((o, ov, nv) -> {
+            if (updating || nv == null) return;
+            orderSelected = nv;
+            updateOrderButtons();
+        });
+        orderList.setCellFactory(lv -> {
+            ListCell<String> cell = new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    boolean isActive = !empty && item != null && item.equals(ctx.profiles().active());
+                    setText(empty || item == null ? null : (isActive ? "● " + item : item));
+                }
+            };
+            cell.setOnDragDetected(e -> {
+                if (cell.getItem() == null || ctx.isRunning()) return;
+                Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
+                ClipboardContent content = new ClipboardContent();
+                content.putString(cell.getItem());
+                db.setContent(content);
+                e.consume();
+            });
+            cell.setOnDragOver(e -> {
+                if (e.getGestureSource() != cell && e.getDragboard().hasString()) {
+                    e.acceptTransferModes(TransferMode.MOVE);
+                }
+                e.consume();
+            });
+            cell.setOnDragEntered(e -> {
+                if (e.getGestureSource() != cell && e.getDragboard().hasString()) {
+                    cell.pseudoClassStateChanged(DROP_TARGET, true);
+                }
+            });
+            cell.setOnDragExited(e -> cell.pseudoClassStateChanged(DROP_TARGET, false));
+            cell.setOnDragDropped((DragEvent e) -> {
+                Dragboard db = e.getDragboard();
+                boolean ok = false;
+                if (db.hasString()) {
+                    // 放在空白處 (index 超出清單) 視為移到最後
+                    int to = Math.min(cell.getIndex(), orderList.getItems().size() - 1);
+                    orderSelected = db.getString();
+                    ctx.moveProfile(db.getString(), to);
+                    ok = true;
+                }
+                cell.pseudoClassStateChanged(DROP_TARGET, false);
+                e.setDropCompleted(ok);
+                e.consume();
+            });
+            cell.setOnDragDone(DragEvent::consume);
+            return cell;
+        });
+    }
+
+    private void updateOrderButtons() {
+        List<String> names = ctx.profiles().names();
+        int idx = names.indexOf(orderSelected);
+        boolean canOrder = !ctx.isRunning() && names.size() > 1 && idx >= 0;
+        moveUpBtn.setDisable(!canOrder || idx <= 0);
+        moveDownBtn.setDisable(!canOrder || idx >= names.size() - 1);
+    }
+
+    @FXML
+    private void onToggleOrder() {
+        UiUtil.show(orderBox, !orderBox.isVisible());
+        orderToggleBtn.setText(I18n.t(orderBox.isVisible() ? "btn.profile.sortClose" : "btn.profile.sortOpen"));
+    }
+
+    @FXML
+    private void onMoveUp() {
+        int idx = ctx.profiles().names().indexOf(orderSelected);
+        if (idx > 0) ctx.moveProfile(orderSelected, idx - 1);
+    }
+
+    @FXML
+    private void onMoveDown() {
+        int idx = ctx.profiles().names().indexOf(orderSelected);
+        if (idx >= 0) ctx.moveProfile(orderSelected, idx + 1);
     }
 
     @FXML
